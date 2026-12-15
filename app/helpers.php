@@ -248,7 +248,23 @@ if (!function_exists('format_optional_date_input_medquest')) {
         if ($raw === '' || strtoupper($raw) === 'N/A') {
             return '';
         }
-        return format_date_input_medquest($raw, '');
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        $out = [];
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if ($t === '') {
+                continue;
+            }
+            if (strtoupper($t) === 'N/A') {
+                $out[] = 'N/A';
+                continue;
+            }
+            $formatted = format_date_input_medquest($t, '');
+            if ($formatted !== '') {
+                $out[] = $formatted;
+            }
+        }
+        return implode("\n", $out);
     }
 }
 
@@ -262,11 +278,21 @@ if (!function_exists('format_optional_date_medquest')) {
         if (strtoupper($raw) === 'N/A') {
             return 'N/A';
         }
-        $parsed = parse_date_medquest($raw);
-        if ($parsed !== null) {
-            return format_date_medquest($parsed, false);
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        $out = [];
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if ($t === '') {
+                continue;
+            }
+            if (strtoupper($t) === 'N/A') {
+                $out[] = 'N/A';
+                continue;
+            }
+            $parsed = parse_date_medquest($t);
+            $out[] = $parsed !== null ? format_date_medquest($parsed, false) : strtoupper($t);
         }
-        return strtoupper($raw);
+        return !empty($out) ? implode("\n", $out) : $emptyText;
     }
 }
 
@@ -515,7 +541,7 @@ if (!function_exists('parse_doc_number_sort_parts')) {
         if ($raw === '' || strtoupper($raw) === 'N/A') {
             return null;
         }
-        if (preg_match('/^\s*(\d+)(?:\.(\d+))?(?:\.(\d+))?/', $raw, $m)) {
+        if (preg_match('/^\s*(\d+)(?:[.-](\d+))?(?:[.-](\d+))?/', $raw, $m)) {
             return [
                 (int) $m[1],
                 isset($m[2]) ? (int) $m[2] : 0,

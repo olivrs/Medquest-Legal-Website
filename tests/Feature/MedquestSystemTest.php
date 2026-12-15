@@ -50,8 +50,8 @@ class MedquestSystemTest extends TestCase
         $sortResp->assertStatus(200);
         $sortResp->assertDontSee('Dokumen / Customer');
         $sortResp->assertDontSee('Detail (Product / Issued By / Principal)');
-        $sortResp->assertSee('<th style="width:240px;">Document No</th>', false);
-        $sortResp->assertSee('<th style="width:200px;">Detail</th>', false);
+        $sortResp->assertSee('<th>Document No</th>', false);
+        $sortResp->assertSee('<th>Detail</th>', false);
 
         $createResp = $this->get('/create');
         $createResp->assertStatus(200);

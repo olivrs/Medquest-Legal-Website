@@ -308,5 +308,26 @@ class DraftingReviewAccessTest extends TestCase
         $this->assertStringContainsString('id="btnToggleDocTypeBar"', $coopHtml);
         $this->assertStringContainsString('id="docTypeExtraPills" class="d-none', $coopHtml);
         $this->assertStringNotContainsString('background:#10b981;"></span> Completed', $coopHtml);
+
+        $this->post('/?page=agreements', [
+            'action'              => 'update_drafting_dates',
+            'agreement_id'        => $canceledDoc->id,
+            'requested_date'      => '15/01/2022',
+            'review_sent_1'       => '19/01/2022',
+            'review_received_1'   => '25/01/2022',
+            'review_sent_2'       => "28/01/2022\n31/01/2022",
+            'review_received_2'   => '28/01/2022',
+            'approval_print_date' => '02/02/2022',
+        ])->assertRedirect();
+
+        $this->assertSame("2022-01-28\n2022-01-31", $canceledDoc->fresh()->review_sent_2);
+
+        $drDash = $this->get('/?page=agreements&doc_type=DRAFTING_REVIEW')->assertStatus(200);
+        $drDash->assertSee('DATE OF REVIEW PROCESS');
+        $drDash->assertSee('DATE OF APPROVAL PROCESS');
+        $drDash->assertSee('DATE ARCHIVED BY LAC');
+        $drDash->assertSee('mq-drafting-compact', false);
+        $drDash->assertDontSee('mq-iso-table', false);
+        $drDash->assertSee("28 JAN 2022\n31 JAN 2022");
     }
 }

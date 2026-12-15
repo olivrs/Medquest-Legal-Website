@@ -300,7 +300,6 @@ $activeTableTitle = match ($selectedDocType) {
                 <i class="fas fa-trash-alt me-1"></i> Delete Selected (<span id="selectedDocCount">0</span>)
             </button>
             <?php if ($selectedDocType === 'DRAFTING_REVIEW' || !empty($isDraftingReviewUser)): ?>
-            <span><span class="d-inline-block rounded-0 me-1 border border-secondary-subtle" style="width:9px;height:9px;background:#ffffff;"></span> Default</span>
             <span><span class="d-inline-block rounded-0 me-1" style="width:9px;height:9px;background:#10b981;"></span> Completed</span>
             <span><span class="d-inline-block rounded-0 me-1" style="width:9px;height:9px;background:#7c3aed;"></span> Canceled</span>
             <?php else: ?>
@@ -312,25 +311,38 @@ $activeTableTitle = match ($selectedDocType) {
     </div>
 
     <div class="table-responsive">
-        <table class="cp-table mq-mobile-cards">
+        <?php if ($selectedDocType === 'DRAFTING_REVIEW'): ?>
+        <table class="cp-table mq-mobile-cards mq-drafting-compact">
             <thead>
                 <tr>
-                    <th style="width:38px;" class="text-center no-print">
+                    <th rowspan="2" style="width:28px;" class="text-center no-print">
                         <input type="checkbox"
                                id="selectAllDocs"
                                class="form-check-input m-0"
-                               style="width:15px;height:15px;cursor:pointer;"
+                               style="width:14px;height:14px;cursor:pointer;"
                                title="Select All Documents on This Page">
                     </th>
-                    <th style="width:120px;">
-                        <div class="d-flex align-items-center justify-content-between gap-1">
-                            <span>Dept / No</span>
+                    <th rowspan="2">Company</th>
+                    <th colspan="3">REQUESTED</th>
+                    <th rowspan="2">PRODUCT</th>
+                    <th rowspan="2">Form of Agreement</th>
+                    <th rowspan="2">DOCUMENT NUMBER</th>
+                    <th colspan="4">DATE OF REVIEW PROCESS</th>
+                    <th colspan="3">DATE OF APPROVAL PROCESS</th>
+                    <th rowspan="2">DATE ARCHIVED BY LAC</th>
+                    <th rowspan="2" style="width:105px;" class="no-print">Status &amp; Actions</th>
+                </tr>
+                <tr>
+                    <th>DATE</th>
+                    <th>
+                        <div class="d-flex flex-column align-items-center gap-1">
+                            <span>BY DEPT</span>
                             <div class="dropdown no-print d-inline-block">
-                                <button class="btn btn-xs py-0 px-2 d-inline-flex align-items-center gap-1 dropdown-toggle <?= $selectedDept !== 'ALL' ? 'btn-primary text-white' : 'btn-outline-secondary bg-white text-dark' ?>"
+                                <button class="btn btn-xs py-0 px-1 d-inline-flex align-items-center gap-1 dropdown-toggle <?= $selectedDept !== 'ALL' ? 'btn-primary text-white' : 'btn-outline-secondary bg-white text-dark' ?>"
                                         type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                                        style="font-size:0.72rem; font-weight:600; text-transform:none; border-radius:0;">
-                                    <span><?= $selectedDept !== 'ALL' ? htmlspecialchars($selectedDept) : 'Dept' ?></span>
-                                    <i class="fas fa-chevron-down" style="font-size:0.58rem;"></i>
+                                        style="font-size:0.62rem; font-weight:600; text-transform:none; border-radius:0;">
+                                    <span><?= $selectedDept !== 'ALL' ? htmlspecialchars($selectedDept) : 'All' ?></span>
+                                    <i class="fas fa-chevron-down" style="font-size:0.5rem;"></i>
                                 </button>
                                 <ul class="dropdown-menu shadow border p-1 mt-1" style="min-width: 190px; border-radius: 0; font-size:0.76rem; max-height: 280px; overflow-y: auto;">
                                     <li><h6 class="dropdown-header py-1 px-2 text-uppercase text-muted" style="font-size:0.66rem;">Filter Department:</h6></li>
@@ -359,24 +371,238 @@ $activeTableTitle = match ($selectedDocType) {
                             </div>
                         </div>
                     </th>
-                    <th style="width:155px;">Company</th>
+                    <th>FOR (CUSTOMER NAME)</th>
+                    <th>SENT TO APPLICANT (1)</th>
+                    <th>RECEIVING CUSTOMER REVIEW (1)</th>
+                    <th>SENT TO APPLICANT (2)</th>
+                    <th>RECEIVING CUSTOMER REVIEW (2)</th>
+                    <th>PRINT (DRAFT APPROVED)</th>
+                    <th>SIGNED BY MJG</th>
+                    <th>SENT TO APPLICANT</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($agreements)): ?>
+                    <tr>
+                        <td colspan="17" class="text-center py-5 text-muted">
+                            <i class="fas fa-folder-open fa-2x mb-2 d-block opacity-50"></i>
+                            No documents found for this filter.
+                            <div class="mt-3">
+                                <a href="<?= base_url('?page=create&doc_type=DRAFTING_REVIEW' . ($selectedDept !== 'ALL' ? '&dept=' . urlencode($selectedDept) : '')) ?>" class="btn btn-sm btn-primary fw-bold px-3 py-2">
+                                    <i class="fas fa-plus-circle me-1"></i> + Add New Document
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($agreements as $row):
+                        $rowType = strtoupper(trim($row['doc_type'] ?? 'DRAFTING_REVIEW'));
+                        $rowProsesCode = strtoupper(trim((string) ($row['status_proses'] ?? 'PENGAJUAN')));
+                        $rowBgClass = match (true) {
+                            $rowProsesCode === 'CANCELED' => 'row-canceled',
+                            $rowProsesCode === 'SELESAI'  => 'row-completed',
+                            default                       => 'row-active',
+                        };
+                        $displayTitle = $row['customer'] ?: '-';
+                        $rowDocNoClean = trim((string) ($row['document_number'] ?? ''));
+                        $rowIdInt      = (int) ($row['id'] ?? 0);
+                        $rowParentId   = (int) ($row['parent_agreement_id'] ?? 0);
+                        $parentRefItem = ($rowParentId > 0 && isset($draftingParentMap[$rowParentId])) ? $draftingParentMap[$rowParentId] : null;
+                        $parentRefNo   = $parentRefItem ? trim((string) ($parentRefItem['document_number'] ?? '')) : '';
+                        $suggestedNo   = $suggestedChildDocNos[$rowIdInt] ?? '';
+                        $drDatePayload = [
+                            'id'                          => $rowIdInt,
+                            'customer'                    => $displayTitle,
+                            'product'                     => (string) ($row['product_description'] ?? ''),
+                            'requested_date'              => format_optional_date_input_medquest($row['requested_date'] ?? null),
+                            'requested_date_na'           => is_optional_date_na($row['requested_date'] ?? null),
+                            'review_sent_1'               => format_optional_date_input_medquest($row['review_sent_1'] ?? null),
+                            'review_sent_1_na'            => is_optional_date_na($row['review_sent_1'] ?? null),
+                            'review_received_1'           => format_optional_date_input_medquest($row['review_received_1'] ?? null),
+                            'review_received_1_na'        => is_optional_date_na($row['review_received_1'] ?? null),
+                            'review_sent_2'               => format_optional_date_input_medquest($row['review_sent_2'] ?? null),
+                            'review_sent_2_na'            => is_optional_date_na($row['review_sent_2'] ?? null),
+                            'review_received_2'           => format_optional_date_input_medquest($row['review_received_2'] ?? null),
+                            'review_received_2_na'        => is_optional_date_na($row['review_received_2'] ?? null),
+                            'approval_print_date'         => format_optional_date_input_medquest($row['approval_print_date'] ?? null),
+                            'approval_print_date_na'      => is_optional_date_na($row['approval_print_date'] ?? null),
+                            'approval_signed_mjg_date'    => format_optional_date_input_medquest($row['approval_signed_mjg_date'] ?? null),
+                            'approval_signed_mjg_date_na' => is_optional_date_na($row['approval_signed_mjg_date'] ?? null),
+                            'approval_sent_date'          => format_optional_date_input_medquest($row['approval_sent_date'] ?? null),
+                            'approval_sent_date_na'       => is_optional_date_na($row['approval_sent_date'] ?? null),
+                            'archived_lac_date'           => format_optional_date_input_medquest($row['archived_lac_date'] ?? null),
+                            'archived_lac_date_na'        => is_optional_date_na($row['archived_lac_date'] ?? null),
+                        ];
+                    ?>
+                        <tr class="<?= $rowBgClass ?>">
+                            <td class="text-center no-print">
+                                <input type="checkbox" class="form-check-input doc-row-checkbox m-0" value="<?= $rowIdInt ?>" style="width:14px;height:14px;cursor:pointer;">
+                            </td>
+                            <td>
+                                <span class="fw-semibold text-dark"><?= htmlspecialchars((string) (($row['company_name'] ?? '') ?: '-')) ?></span>
+                            </td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['requested_date'] ?? null, '-')) ?></td>
+                            <td class="text-center fw-bold">
+                                <a href="<?= base_url('?page=agreements&doc_type=DRAFTING_REVIEW&dept=' . urlencode($row['department'])) ?>" class="badge mq-dept-badge text-decoration-none px-1 py-1" style="font-size:0.62rem;">
+                                    <?= htmlspecialchars($row['department']) ?>
+                                </a>
+                            </td>
+                            <td class="fw-semibold text-dark"><?= htmlspecialchars($displayTitle) ?></td>
+                            <td><?= htmlspecialchars((string) ($row['product_description'] ?: '-')) ?></td>
+                            <td><?= htmlspecialchars((string) (($row['form_of_agreement'] ?? '') ?: '-')) ?></td>
+                            <td>
+                                <?php if ($rowDocNoClean === ''): ?>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mb-1 d-inline-block text-wrap" style="font-size:0.6rem;">
+                                        Waiting Input Document Number (Mrs. Fajar)
+                                    </span>
+                                    <?php if (is_superadmin()): ?>
+                                        <div>
+                                            <button type="button" class="btn btn-xs btn-primary fw-bold px-1 py-0 no-print" style="font-size:0.62rem;"
+                                                    onclick="openModalFillDocNo(<?= $rowIdInt ?>, '<?= htmlspecialchars(addslashes($displayTitle)) ?>', '<?= htmlspecialchars(addslashes((string) ($row['product_description'] ?? ''))) ?>', '', '<?= htmlspecialchars(addslashes($parentRefNo)) ?>', '<?= htmlspecialchars(addslashes($suggestedNo)) ?>')">
+                                                <i class="fas fa-pen me-1"></i> Input Document Number
+                                            </button>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <div class="fw-semibold text-dark" style="white-space:pre-line;"><?= htmlspecialchars($rowDocNoClean) ?></div>
+                                    <?php if (is_superadmin()): ?>
+                                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 mt-1 no-print" style="font-size:0.6rem;"
+                                                onclick="openModalFillDocNo(<?= $rowIdInt ?>, '<?= htmlspecialchars(addslashes($displayTitle)) ?>', '<?= htmlspecialchars(addslashes((string) ($row['product_description'] ?? ''))) ?>', '<?= htmlspecialchars(addslashes($rowDocNoClean)) ?>', '<?= htmlspecialchars(addslashes($parentRefNo)) ?>', '<?= htmlspecialchars(addslashes($suggestedNo)) ?>')">
+                                            <i class="fas fa-pen me-1"></i> Ubah No.
+                                        </button>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_sent_1'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_received_1'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_sent_2'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_received_2'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['approval_print_date'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['approval_signed_mjg_date'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['approval_sent_date'] ?? null, '-')) ?></td>
+                            <td class="text-center" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['archived_lac_date'] ?? null, '-')) ?></td>
+                            <td class="no-print">
+                                <?php $pMetaRow = get_process_status_meta($rowProsesCode); ?>
+                                <div class="d-flex flex-column align-items-center gap-1">
+                                    <div class="dropdown w-100">
+                                        <button type="button"
+                                                class="btn btn-xs w-100 dropdown-toggle d-flex align-items-center justify-content-between gap-1 fw-bold"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                style="font-size:0.62rem;padding:2px 6px;border-radius:0;background:<?= $pMetaRow['badge_bg'] ?>;color:<?= $pMetaRow['badge_color'] ?>;border:1px solid <?= $pMetaRow['badge_border'] ?>;">
+                                            <span class="text-truncate"><i class="<?= $pMetaRow['icon_static'] ?> me-1"></i><?= htmlspecialchars($pMetaRow['label']) ?></span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border p-1" style="min-width:140px;border-radius:0;font-size:0.74rem;">
+                                            <li>
+                                                <button type="button" class="dropdown-item py-1 px-2 <?= $rowProsesCode === 'PENGAJUAN' ? 'fw-bold text-warning-emphasis bg-warning-subtle' : '' ?>" onclick="submitQuickStatus(<?= $rowIdInt ?>, 'PENGAJUAN', '<?= htmlspecialchars(addslashes($displayTitle)) ?>')">
+                                                    <i class="fas fa-file-signature me-1 text-warning"></i> Submission
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-1 px-2 <?= $rowProsesCode === 'BERJALAN' ? 'fw-bold text-primary bg-primary-subtle' : '' ?>" onclick="submitQuickStatus(<?= $rowIdInt ?>, 'BERJALAN', '<?= htmlspecialchars(addslashes($displayTitle)) ?>')">
+                                                    <i class="fas fa-play-circle me-1 text-primary"></i> In Progress
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-1 px-2 <?= $rowProsesCode === 'SELESAI' ? 'fw-bold text-success bg-success-subtle' : '' ?>" onclick="openModalSetSelesai(<?= $rowIdInt ?>, '<?= htmlspecialchars(addslashes($displayTitle)) ?>', '<?= htmlspecialchars(format_date_input_medquest($row['tanggal_selesai'] ?? null, date('d/m/Y'))) ?>')">
+                                                    <i class="fas fa-check-circle me-1 text-success"></i> Completed
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-1 px-2 <?= $rowProsesCode === 'CANCELED' ? 'fw-bold' : '' ?>" style="<?= $rowProsesCode === 'CANCELED' ? 'color:#6d28d9;background:#f5f3ff;' : '' ?>" onclick="submitQuickStatus(<?= $rowIdInt ?>, 'CANCELED', '<?= htmlspecialchars(addslashes($displayTitle)) ?>')">
+                                                    <i class="fas fa-ban me-1" style="color:#6d28d9;"></i> Canceled
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="d-flex flex-nowrap justify-content-center gap-1">
+                                        <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:0.62rem;" title="Update Dates"
+                                                onclick='openModalUpdateDraftingDates(<?= json_encode($drDatePayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)'>
+                                            <i class="fas fa-calendar-plus"></i>
+                                        </button>
+                                        <a href="<?= base_url('?page=detail&id=' . $rowIdInt) ?>" class="btn btn-xs btn-light border py-0 px-1 text-primary" style="font-size:0.62rem;" title="View"><i class="fas fa-eye"></i></a>
+                                        <a href="<?= base_url('?page=edit&id=' . $rowIdInt) ?>" class="btn btn-xs btn-light border py-0 px-1" style="font-size:0.62rem;" title="Edit"><i class="fas fa-edit text-secondary"></i></a>
+                                        <form method="POST" action="<?= base_url('?page=agreements') ?>" class="d-inline" onsubmit="return confirm('Delete document <?= htmlspecialchars(addslashes($displayTitle)) ?>?')">
+                                            @csrf
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="agreement_id" value="<?= $rowIdInt ?>">
+                                            <input type="hidden" name="return_dept" value="<?= htmlspecialchars($selectedDept) ?>">
+                                            <button type="submit" class="btn btn-xs btn-light border py-0 px-1 text-danger" style="font-size:0.62rem;" title="Delete"><i class="fas fa-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+        <?php else: ?>
+        <table class="cp-table mq-mobile-cards" style="width:100%;">
+            <thead>
+                <tr>
+                    <th style="width:32px;" class="text-center no-print">
+                        <input type="checkbox"
+                               id="selectAllDocs"
+                               class="form-check-input m-0"
+                               style="width:15px;height:15px;cursor:pointer;"
+                               title="Select All Documents on This Page">
+                    </th>
+                    <th style="width:92px;">
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                            <span>Dept</span>
+                            <div class="dropdown no-print d-inline-block">
+                                <button class="btn btn-xs py-0 px-1 d-inline-flex align-items-center gap-1 dropdown-toggle <?= $selectedDept !== 'ALL' ? 'btn-primary text-white' : 'btn-outline-secondary bg-white text-dark' ?>"
+                                        type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                        style="font-size:0.68rem; font-weight:600; text-transform:none; border-radius:0;">
+                                    <span><?= $selectedDept !== 'ALL' ? htmlspecialchars($selectedDept) : 'All' ?></span>
+                                    <i class="fas fa-chevron-down" style="font-size:0.55rem;"></i>
+                                </button>
+                                <ul class="dropdown-menu shadow border p-1 mt-1" style="min-width: 190px; border-radius: 0; font-size:0.76rem; max-height: 280px; overflow-y: auto;">
+                                    <li><h6 class="dropdown-header py-1 px-2 text-uppercase text-muted" style="font-size:0.66rem;">Filter Department:</h6></li>
+                                    <li>
+                                        <a class="dropdown-item py-1 px-2 fw-semibold d-flex justify-content-between align-items-center <?= $selectedDept === 'ALL' ? 'active text-white' : '' ?>"
+                                           href="<?= base_url($deptFilterBase . '&dept=ALL') ?>">
+                                            <span>All Depts</span>
+                                            <span class="badge bg-secondary-subtle text-dark" style="font-size:0.64rem;"><?= $userTotalDocs ?? 0 ?></span>
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <?php foreach (($sidebarDepts ?? []) as $sd):
+                                        $dCode = strtoupper($sd['kode_dept']);
+                                        $dCount = $userDeptCounts[$dCode] ?? 0;
+                                    ?>
+                                        <li>
+                                            <a class="dropdown-item py-1 px-2 fw-semibold d-flex justify-content-between align-items-center <?= $selectedDept === $dCode ? 'active text-white' : '' ?>"
+                                               href="<?= base_url($deptFilterBase . '&dept=' . urlencode($dCode)) ?>"
+                                               title="<?= htmlspecialchars($sd['nama_dept']) ?>">
+                                                <span><?= htmlspecialchars($dCode) ?></span>
+                                                <span class="badge bg-secondary-subtle text-dark" style="font-size:0.64rem;"><?= $dCount ?></span>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
+                        </div>
+                    </th>
+                    <th style="width:115px;">Company</th>
                     <?php if ($selectedDocType === 'COMPANY'): ?>
-                        <th style="width:250px;">Document Title &amp; Document No.</th>
-                        <th style="width:190px;">Issued By</th>
+                        <th>Document Title &amp; Document No.</th>
+                        <th>Issued By</th>
                     <?php elseif ($selectedDocType === 'PRINCIPAL'): ?>
-                        <th style="width:240px;">Document Title &amp; Document No.</th>
-                        <th style="width:200px;">Issued By &amp; Principal</th>
+                        <th>Document Title &amp; Document No.</th>
+                        <th>Issued By &amp; Principal</th>
                     <?php elseif ($selectedDocType === 'COOPERATION'): ?>
-                        <th style="width:230px;">Customer &amp; Document No</th>
-                        <th style="width:195px;">Product &amp; S/N</th>
+                        <th>Customer &amp; Document No</th>
+                        <th>Product &amp; S/N</th>
                     <?php elseif ($selectedDocType === 'DRAFTING_REVIEW'): ?>
-                        <th style="width:230px;">For (Customer) &amp; Doc No</th>
-                        <th style="width:200px;">Product &amp; Form of Agreement</th>
+                        <th>For (Customer) &amp; Doc No</th>
+                        <th>Product &amp; Form of Agreement</th>
                     <?php else: ?>
-                        <th style="width:240px;">Document No</th>
-                        <th style="width:200px;">Detail</th>
+                        <th>Document No</th>
+                        <th>Detail</th>
                     <?php endif; ?>
-                    <th style="min-width:275px;">
+                    <th>
                         <div class="d-flex align-items-center justify-content-between gap-1">
                             <span><?= $selectedDocType === 'DRAFTING_REVIEW' ? 'Requested, Review, Approval &amp; Archive' : 'Effective, Expiry &amp; Deadline' ?></span>
                             <div class="dropdown no-print d-inline-block">
@@ -404,7 +630,7 @@ $activeTableTitle = match ($selectedDocType) {
                                     <li>
                                         <a class="dropdown-item py-1 px-2 fw-semibold <?= ($selectedSort === 'default' || $selectedSort === '') ? 'active text-white' : '' ?>"
                                            href="<?= base_url($baseFilterUrlWithoutSort . '&sort=default') ?>">
-                                            <i class="fas fa-sort-numeric-down me-1"></i> Form Number (Default)
+                                            <i class="fas fa-sort-numeric-down me-1"></i> <?= $selectedDocType === 'DRAFTING_REVIEW' ? 'Document Number (Default)' : 'Form Number (Default)' ?>
                                         </a>
                                     </li>
                                     <li>
@@ -423,12 +649,12 @@ $activeTableTitle = match ($selectedDocType) {
                             </div>
                         </div>
                     </th>
-                    <th style="min-width:180px;">Status &amp; Actions</th>
+                    <th style="width:140px;">Status &amp; Actions</th>
                     <?php if ($selectedProses === 'SELESAI'): ?>
-                        <th style="width:130px;" class="text-success fw-bold"><i class="fas fa-calendar-check me-1"></i> Completed Date</th>
+                        <th style="width:105px;" class="text-success fw-bold"><i class="fas fa-calendar-check me-1"></i> Completed Date</th>
                     <?php endif; ?>
-                    <th style="width:180px;">Note</th>
-                    <th style="width:150px;">Created By</th>
+                    <th style="width:130px;">Note</th>
+                    <th style="width:115px;">Created By</th>
                 </tr>
             </thead>
             <tbody>
@@ -516,14 +742,6 @@ $activeTableTitle = match ($selectedDocType) {
                                 $docNoParts    = ($rowType === 'DRAFTING_REVIEW') ? parse_doc_number_sort_parts($rowDocNoClean) : null;
                                 $isSubDoc      = ($rowType === 'DRAFTING_REVIEW') && (($docNoParts !== null && $docNoParts[1] > 0) || $parentRefItem !== null);
                                 ?>
-                                <?php if ($isSubDoc): ?>
-                                    <div class="mb-1">
-                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size:0.64rem;">
-                                            <i class="fas fa-level-up-alt fa-rotate-90 me-1"></i>
-                                            <?= $parentRefNo !== '' ? 'Lanjutan ' . htmlspecialchars($parentRefNo) : 'Dokumen Lanjutan (.'. ($docNoParts[1] ?? 1) .')' ?>
-                                        </span>
-                                    </div>
-                                <?php endif; ?>
                                 <?php if ($rowType === 'DRAFTING_REVIEW' && $rowDocNoClean === ''): ?>
                                     <div class="mb-1">
                                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:0.7rem;">
@@ -581,13 +799,43 @@ $activeTableTitle = match ($selectedDocType) {
                             </td>
 
                             <td class="mc-dates" data-label="<?= $rowType === 'DRAFTING_REVIEW' ? 'Process Dates' : 'Validity' ?>">
-                                <?php if ($rowType === 'DRAFTING_REVIEW'): ?>
-                                    <div class="small" style="font-size:0.74rem;line-height:1.45;">
-                                        <div><span class="text-muted">Req. Date:</span> <strong><?= htmlspecialchars(format_optional_date_medquest($row['requested_date'] ?? null)) ?></strong></div>
-                                        <div><span class="text-primary">Review 1:</span> <?= htmlspecialchars(format_optional_date_medquest($row['review_sent_1'] ?? null)) ?> / <?= htmlspecialchars(format_optional_date_medquest($row['review_received_1'] ?? null)) ?></div>
-                                        <div><span class="text-primary">Review 2:</span> <?= htmlspecialchars(format_optional_date_medquest($row['review_sent_2'] ?? null)) ?> / <?= htmlspecialchars(format_optional_date_medquest($row['review_received_2'] ?? null)) ?></div>
-                                        <div><span class="text-success">Approval:</span> Print <?= htmlspecialchars(format_optional_date_medquest($row['approval_print_date'] ?? null)) ?> &middot; MJG <?= htmlspecialchars(format_optional_date_medquest($row['approval_signed_mjg_date'] ?? null)) ?> &middot; Sent <?= htmlspecialchars(format_optional_date_medquest($row['approval_sent_date'] ?? null)) ?></div>
-                                        <div><span class="text-dark fw-semibold">Archived LAC:</span> <strong><?= htmlspecialchars(format_optional_date_medquest($row['archived_lac_date'] ?? null)) ?></strong></div>
+                                <?php if ($rowType === 'DRAFTING_REVIEW'):
+                                    $drDatePayload = [
+                                        'id'                          => $rowIdInt,
+                                        'customer'                    => $displayTitle,
+                                        'product'                     => (string) ($row['product_description'] ?? ''),
+                                        'requested_date'              => format_optional_date_input_medquest($row['requested_date'] ?? null),
+                                        'requested_date_na'           => is_optional_date_na($row['requested_date'] ?? null),
+                                        'review_sent_1'               => format_optional_date_input_medquest($row['review_sent_1'] ?? null),
+                                        'review_sent_1_na'            => is_optional_date_na($row['review_sent_1'] ?? null),
+                                        'review_received_1'           => format_optional_date_input_medquest($row['review_received_1'] ?? null),
+                                        'review_received_1_na'        => is_optional_date_na($row['review_received_1'] ?? null),
+                                        'review_sent_2'               => format_optional_date_input_medquest($row['review_sent_2'] ?? null),
+                                        'review_sent_2_na'            => is_optional_date_na($row['review_sent_2'] ?? null),
+                                        'review_received_2'           => format_optional_date_input_medquest($row['review_received_2'] ?? null),
+                                        'review_received_2_na'        => is_optional_date_na($row['review_received_2'] ?? null),
+                                        'approval_print_date'         => format_optional_date_input_medquest($row['approval_print_date'] ?? null),
+                                        'approval_print_date_na'      => is_optional_date_na($row['approval_print_date'] ?? null),
+                                        'approval_signed_mjg_date'    => format_optional_date_input_medquest($row['approval_signed_mjg_date'] ?? null),
+                                        'approval_signed_mjg_date_na' => is_optional_date_na($row['approval_signed_mjg_date'] ?? null),
+                                        'approval_sent_date'          => format_optional_date_input_medquest($row['approval_sent_date'] ?? null),
+                                        'approval_sent_date_na'       => is_optional_date_na($row['approval_sent_date'] ?? null),
+                                        'archived_lac_date'           => format_optional_date_input_medquest($row['archived_lac_date'] ?? null),
+                                        'archived_lac_date_na'        => is_optional_date_na($row['archived_lac_date'] ?? null),
+                                    ];
+                                ?>
+                                    <div class="small" style="font-size:0.72rem;line-height:1.4;">
+                                        <div><span class="text-muted">Req. Date:</span> <strong style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['requested_date'] ?? null)) ?></strong></div>
+                                        <div class="d-flex gap-1 align-items-start flex-wrap"><span class="text-primary">Review 1:</span> <span class="d-inline-block" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_sent_1'] ?? null)) ?></span> <span>/</span> <span class="d-inline-block" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_received_1'] ?? null)) ?></span></div>
+                                        <div class="d-flex gap-1 align-items-start flex-wrap"><span class="text-primary">Review 2:</span> <span class="d-inline-block" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_sent_2'] ?? null)) ?></span> <span>/</span> <span class="d-inline-block" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['review_received_2'] ?? null)) ?></span></div>
+                                        <div><span class="text-success">Approval:</span> Print <span class="d-inline-block align-top" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['approval_print_date'] ?? null)) ?></span> &middot; MJG <span class="d-inline-block align-top" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['approval_signed_mjg_date'] ?? null)) ?></span> &middot; Sent <span class="d-inline-block align-top" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['approval_sent_date'] ?? null)) ?></span></div>
+                                        <div><span class="text-dark fw-semibold">Archived LAC:</span> <strong class="d-inline-block align-top" style="white-space:pre-line;"><?= htmlspecialchars(format_optional_date_medquest($row['archived_lac_date'] ?? null)) ?></strong></div>
+                                        <div class="mt-1 no-print">
+                                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:0.68rem;"
+                                                    onclick='openModalUpdateDraftingDates(<?= json_encode($drDatePayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)'>
+                                                <i class="fas fa-calendar-plus me-1"></i> Update Dates
+                                            </button>
+                                        </div>
                                     </div>
                                 <?php else: ?>
                                     <div class="small mb-1">
@@ -704,6 +952,7 @@ $activeTableTitle = match ($selectedDocType) {
                 <?php endif; ?>
             </tbody>
         </table>
+        <?php endif; ?>
     </div>
 
     <div class="d-flex flex-wrap align-items-center justify-content-between p-3 border-top bg-light no-print">
@@ -939,6 +1188,69 @@ $activeTableTitle = match ($selectedDocType) {
     </div>
 </div>
 
+<div class="modal fade no-print" id="modalUpdateDraftingDates" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="POST" action="<?= base_url('?page=agreements') ?>" class="modal-content rounded-0 border-0 shadow">
+            @csrf
+            <input type="hidden" name="action" value="update_drafting_dates">
+            <input type="hidden" name="agreement_id" id="updDrDatesAgrId" value="">
+            <input type="hidden" name="return_dept" value="<?= htmlspecialchars($selectedDept) ?>">
+            <input type="hidden" name="return_company" value="<?= htmlspecialchars($selectedCompany) ?>">
+            <input type="hidden" name="return_doc_type" value="<?= htmlspecialchars($selectedDocType) ?>">
+            <input type="hidden" name="return_status" value="<?= htmlspecialchars($selectedStatus) ?>">
+            <input type="hidden" name="return_proses" value="<?= htmlspecialchars($selectedProses) ?>">
+            <input type="hidden" name="return_sort" value="<?= htmlspecialchars($selectedSort) ?>">
+            <input type="hidden" name="return_q" value="<?= htmlspecialchars($searchQuery) ?>">
+            <input type="hidden" name="return_p" value="<?= htmlspecialchars((string) $currentPage) ?>">
+
+            <div class="modal-header mq-modal-header text-white py-2 px-3">
+                <h6 class="modal-title fw-bold mb-0"><i class="fas fa-calendar-plus me-1"></i> Update Drafting Log Dates</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="alert alert-light border mb-3 p-2 small">
+                    <strong id="updDrDatesCustomer" class="text-dark d-block"></strong>
+                    <span id="updDrDatesProduct" class="text-secondary small"></span>
+                    <div class="text-muted mt-1" style="font-size:0.7rem;">Untuk update tanggal revisi agar menumpuk ke bawah, klik <strong>+ Date</strong> atau tulis 1 tanggal per baris (format <code>dd/mm/yyyy</code>).</div>
+                </div>
+
+                <?php
+                $updDrFields = [
+                    ['name' => 'requested_date',           'label' => 'Requested Date'],
+                    ['name' => 'review_sent_1',            'label' => 'Sent to Applicant (1)'],
+                    ['name' => 'review_received_1',        'label' => 'Receiving Customer Review (1)'],
+                    ['name' => 'review_sent_2',            'label' => 'Sent to Applicant (2)'],
+                    ['name' => 'review_received_2',        'label' => 'Receiving Customer Review (2)'],
+                    ['name' => 'approval_print_date',      'label' => 'Print (Draft Approved)'],
+                    ['name' => 'approval_signed_mjg_date', 'label' => 'Signed by MJG'],
+                    ['name' => 'approval_sent_date',       'label' => 'Sent to Applicant'],
+                    ['name' => 'archived_lac_date',        'label' => 'Date Archived by LAC'],
+                ];
+                ?>
+                <div class="row g-2">
+                    <?php foreach ($updDrFields as $uf): ?>
+                        <div class="col-md-4 col-sm-6">
+                            <label class="form-label fw-semibold small mb-1"><?= htmlspecialchars($uf['label']) ?></label>
+                            <textarea name="<?= $uf['name'] ?>" id="updDr_<?= $uf['name'] ?>" class="form-control form-control-sm" rows="2" placeholder="dd/mm/yyyy"></textarea>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="<?= $uf['name'] ?>_na" id="updDr_<?= $uf['name'] ?>_na" onchange="toggleUpdDrNa('updDr_<?= $uf['name'] ?>', this.checked)">
+                                    <label class="small mb-0" for="updDr_<?= $uf['name'] ?>_na">N/A</label>
+                                </div>
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:0.68rem;" onclick="appendUpdDrDate('updDr_<?= $uf['name'] ?>', 'updDr_<?= $uf['name'] ?>_na')">+ Date</button>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3">
+                <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-sm btn-primary fw-bold px-3"><i class="fas fa-save me-1"></i> Save Dates</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <?php if (is_superadmin()): ?>
 <div class="modal fade no-print" id="modalFillDocNumber" tabindex="-1" aria-labelledby="modalFillDocNumberLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -965,10 +1277,6 @@ $activeTableTitle = match ($selectedDocType) {
                     <div class="text-muted small">Customer / Produk:</div>
                     <strong id="fillDocNoCustomer" class="text-dark d-block"></strong>
                     <span id="fillDocNoProduct" class="text-secondary small"></span>
-                    <div id="fillDocNoParentWrap" class="mt-2 pt-2 border-top d-none">
-                        <span class="text-muted small">Dokumen Induk:</span>
-                        <strong id="fillDocNoParentText" class="text-primary small"></strong>
-                    </div>
                 </div>
 
                 <div class="mb-1">
@@ -1008,8 +1316,6 @@ function openModalFillDocNo(id, customer, product, currentDocNo, parentDocNo, su
     const custEl = document.getElementById('fillDocNoCustomer');
     const prodEl = document.getElementById('fillDocNoProduct');
     const inpEl = document.getElementById('fillDocNoInput');
-    const parentWrap = document.getElementById('fillDocNoParentWrap');
-    const parentText = document.getElementById('fillDocNoParentText');
     const sugBtn = document.getElementById('btnUseSuggestedDocNo');
     const sugText = document.getElementById('suggestedDocNoText');
 
@@ -1017,15 +1323,6 @@ function openModalFillDocNo(id, customer, product, currentDocNo, parentDocNo, su
     if (custEl) custEl.textContent = customer || '-';
     if (prodEl) prodEl.textContent = product || '-';
     if (inpEl) inpEl.value = currentDocNo || '';
-
-    if (parentWrap && parentText) {
-        if (parentDocNo) {
-            parentText.textContent = parentDocNo;
-            parentWrap.classList.remove('d-none');
-        } else {
-            parentWrap.classList.add('d-none');
-        }
-    }
 
     currentSuggestedDocNo = suggestedDocNo || '';
     if (sugBtn && sugText) {
@@ -1172,6 +1469,50 @@ function openModalSetSelesai(id, title, tgl) {
         modal.show();
     }
 }
+function toggleUpdDrNa(taId, checked) {
+    const ta = document.getElementById(taId);
+    if (!ta) return;
+    ta.disabled = checked;
+    if (checked) ta.value = '';
+}
+
+function appendUpdDrDate(taId, chkId) {
+    const ta = document.getElementById(taId);
+    const chk = document.getElementById(chkId);
+    if (!ta) return;
+    if (chk && chk.checked) {
+        chk.checked = false;
+        ta.disabled = false;
+        ta.value = '';
+    }
+    const today = typeof mqTodayDMY === 'function' ? mqTodayDMY() : '';
+    const curr = ta.value.trim();
+    ta.value = curr ? (curr + '\n' + today) : today;
+    ta.focus();
+}
+
+function openModalUpdateDraftingDates(payload) {
+    document.getElementById('updDrDatesAgrId').value = payload.id || '';
+    document.getElementById('updDrDatesCustomer').textContent = payload.customer || '-';
+    document.getElementById('updDrDatesProduct').textContent = payload.product || '-';
+    const fields = [
+        'requested_date', 'review_sent_1', 'review_received_1', 'review_sent_2', 'review_received_2',
+        'approval_print_date', 'approval_signed_mjg_date', 'approval_sent_date', 'archived_lac_date'
+    ];
+    fields.forEach(function(f) {
+        const ta = document.getElementById('updDr_' + f);
+        const chk = document.getElementById('updDr_' + f + '_na');
+        const isNa = !!payload[f + '_na'];
+        if (chk) chk.checked = isNa;
+        if (ta) {
+            ta.disabled = isNa;
+            ta.value = isNa ? '' : (payload[f] || '');
+        }
+    });
+    const modalEl = document.getElementById('modalUpdateDraftingDates');
+    if (modalEl) new bootstrap.Modal(modalEl).show();
+}
+
 function toggleInlinePillGroup(contentId, btnId, iconId) {
     const contentEl = document.getElementById(contentId);
     const btnEl = document.getElementById(btnId);

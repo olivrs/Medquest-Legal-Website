@@ -175,32 +175,6 @@
                                 <i class="fas fa-file-signature me-1"></i> Requested Info &amp; Document Details
                             </div>
                             <div class="row g-3">
-                                <div class="col-12">
-                                    <label class="form-label fw-bold small text-dark mb-1">
-                                        Dokumen Induk / Referensi <span class="text-muted fw-normal">(Opsional &mdash; pilih jika ini dokumen lanjutan seperti 051 &rarr; 051.1 / 051.2)</span>
-                                    </label>
-                                    <div class="input-group input-group-sm">
-                                        <select name="parent_agreement_id" id="inputParentAgrDr" class="form-select" onchange="onSelectDrParent(this, false)">
-                                            <option value="">-- Dokumen Baru (Bukan Lanjutan) --</option>
-                                            <?php foreach (($draftingParents ?? []) as $pItem): ?>
-                                                <option value="<?= (int) $pItem['id'] ?>"
-                                                        data-dept="<?= htmlspecialchars((string) ($pItem['department'] ?? '')) ?>"
-                                                        data-customer="<?= htmlspecialchars((string) ($pItem['customer'] ?? '')) ?>"
-                                                        data-product="<?= htmlspecialchars((string) ($pItem['product_description'] ?? '')) ?>"
-                                                        data-form="<?= htmlspecialchars((string) ($pItem['form_of_agreement'] ?? '')) ?>">
-                                                    <?= htmlspecialchars((string) $pItem['document_number']) ?> &mdash; <?= htmlspecialchars((string) ($pItem['customer'] ?? '-')) ?> (<?= htmlspecialchars((string) ($pItem['product_description'] ?? '-')) ?>)
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <button type="button" class="btn btn-outline-primary fw-semibold" onclick="onSelectDrParent(document.getElementById('inputParentAgrDr'), true)" title="Salin Dept, Customer, dan Produk dari dokumen induk">
-                                            <i class="fas fa-copy me-1"></i> Salin Info Induk
-                                        </button>
-                                    </div>
-                                    <div class="text-muted mt-1" style="font-size:0.7rem;">
-                                        Sistem otomatis mengurutkan &amp; mengelompokkan dokumen lanjutan (misal <code>051</code>, <code>051.1</code>, <code>051.2</code>) secara berderet tanpa perlu copy-paste manual.
-                                    </div>
-                                </div>
-
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold small text-dark mb-1">Requested Date</label>
                                     <div class="input-group">

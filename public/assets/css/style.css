@@ -2262,3 +2262,84 @@ html[data-theme="dark"] .page-item.active .page-link {
     border-color: #2563eb !important;
     color: #ffffff !important;
 }
+
+.cp-table.mq-drafting-compact {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+    border: 1px solid #1e293b !important;
+}
+
+.cp-table.mq-drafting-compact thead th {
+    font-size: 0.62rem !important;
+    padding: 5px 4px !important;
+    text-align: center;
+    vertical-align: middle;
+    line-height: 1.2;
+    white-space: normal;
+    border: 1px solid #1e293b !important;
+}
+
+.cp-table.mq-drafting-compact tbody td {
+    font-size: 0.68rem !important;
+    padding: 6px 4px !important;
+    vertical-align: middle;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    border: 1px solid #1e293b !important;
+}
+
+html[data-theme="dark"] .cp-table.mq-drafting-compact,
+html[data-theme="dark"] .cp-table.mq-drafting-compact thead th,
+html[data-theme="dark"] .cp-table.mq-drafting-compact tbody td {
+    border-color: #334155 !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-completed td {
+    background-color: #bbf7d0 !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-completed:hover td {
+    background-color: #86efac !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-canceled td {
+    background-color: #ddd6fe !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-canceled:hover td {
+    background-color: #c4b5fd !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-warning td {
+    background-color: #fef08a !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-warning:hover td {
+    background-color: #fde047 !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-expired td {
+    background-color: #fecaca !important;
+}
+
+.cp-table.mq-drafting-compact tbody tr.row-expired:hover td {
+    background-color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .cp-table.mq-drafting-compact tbody tr.row-completed td {
+    background-color: #133d2b !important;
+}
+
+html[data-theme="dark"] .cp-table.mq-drafting-compact tbody tr.row-canceled td {
+    background-color: #2e1f4d !important;
+}
+
+html[data-theme="dark"] .cp-table.mq-drafting-compact tbody tr.row-warning td {
+    background-color: #3d3011 !important;
+}
+
+html[data-theme="dark"] .cp-table.mq-drafting-compact tbody tr.row-expired td {
+    background-color: #421920 !important;
+}

@@ -140,19 +140,6 @@
                                     <i class="fas fa-file-signature me-1"></i> Requested Info &amp; Document Details (MJG-FOR-LAC.12-001-02)
                                 </div>
                                 <div class="row g-3">
-                                    <div class="col-12">
-                                        <label class="form-label fw-semibold small">
-                                            Dokumen Induk / Referensi <span class="text-muted fw-normal">(Opsional &mdash; untuk lanjutan seperti 051 &rarr; 051.1)</span>
-                                        </label>
-                                        <select name="parent_agreement_id" class="form-select form-select-sm">
-                                            <option value="">-- Dokumen Baru (Bukan Lanjutan) --</option>
-                                            <?php foreach (($draftingParents ?? []) as $pItem): ?>
-                                                <option value="<?= (int) $pItem['id'] ?>" <?= ((int) ($agr['parent_agreement_id'] ?? 0) === (int) $pItem['id']) ? 'selected' : '' ?>>
-                                                    <?= htmlspecialchars((string) $pItem['document_number']) ?> &mdash; <?= htmlspecialchars((string) ($pItem['customer'] ?? '-')) ?> (<?= htmlspecialchars((string) ($pItem['product_description'] ?? '-')) ?>)
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
                                     <div class="col-md-3">
                                         <label class="form-label fw-semibold small">Requested Date</label>
                                         <div class="input-group">
@@ -223,12 +210,13 @@
                                     ?>
                                         <div class="col-md-3">
                                             <label class="form-label fw-semibold small"><?= htmlspecialchars($df['label']) ?></label>
-                                            <div class="input-group input-group-sm">
-                                                <input type="text" name="<?= $fName ?>" id="<?= $inpId ?>" class="form-control mq-date-input" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" autocomplete="off" value="<?= htmlspecialchars(format_optional_date_input_medquest($fVal)) ?>" <?= $fNa ? 'disabled' : '' ?>>
-                                                <div class="input-group-text">
-                                                    <input class="form-check-input mt-0 me-1" type="checkbox" name="<?= $fName ?>_na" id="<?= $chkId ?>" <?= $fNa ? 'checked' : '' ?> onchange="toggleEditDrNa('<?= $inpId ?>', this.checked)">
+                                            <textarea name="<?= $fName ?>" id="<?= $inpId ?>" class="form-control form-control-sm" rows="2" placeholder="dd/mm/yyyy (1 tanggal/baris)" <?= $fNa ? 'disabled' : '' ?>><?= htmlspecialchars(format_optional_date_input_medquest($fVal)) ?></textarea>
+                                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                                <div class="form-check mb-0">
+                                                    <input class="form-check-input" type="checkbox" name="<?= $fName ?>_na" id="<?= $chkId ?>" <?= $fNa ? 'checked' : '' ?> onchange="toggleEditDrNa('<?= $inpId ?>', this.checked)">
                                                     <label class="small mb-0" for="<?= $chkId ?>">N/A</label>
                                                 </div>
+                                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:0.68rem;" onclick="appendEditDrDate('<?= $inpId ?>', '<?= $chkId ?>')">+ Date</button>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
@@ -248,12 +236,13 @@
                                     ?>
                                         <div class="col-md-3">
                                             <label class="form-label fw-semibold small"><?= htmlspecialchars($df['label']) ?></label>
-                                            <div class="input-group input-group-sm">
-                                                <input type="text" name="<?= $fName ?>" id="<?= $inpId ?>" class="form-control mq-date-input" placeholder="dd/mm/yyyy" maxlength="10" inputmode="numeric" autocomplete="off" value="<?= htmlspecialchars(format_optional_date_input_medquest($fVal)) ?>" <?= $fNa ? 'disabled' : '' ?>>
-                                                <div class="input-group-text">
-                                                    <input class="form-check-input mt-0 me-1" type="checkbox" name="<?= $fName ?>_na" id="<?= $chkId ?>" <?= $fNa ? 'checked' : '' ?> onchange="toggleEditDrNa('<?= $inpId ?>', this.checked)">
+                                            <textarea name="<?= $fName ?>" id="<?= $inpId ?>" class="form-control form-control-sm" rows="2" placeholder="dd/mm/yyyy (1 tanggal/baris)" <?= $fNa ? 'disabled' : '' ?>><?= htmlspecialchars(format_optional_date_input_medquest($fVal)) ?></textarea>
+                                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                                <div class="form-check mb-0">
+                                                    <input class="form-check-input" type="checkbox" name="<?= $fName ?>_na" id="<?= $chkId ?>" <?= $fNa ? 'checked' : '' ?> onchange="toggleEditDrNa('<?= $inpId ?>', this.checked)">
                                                     <label class="small mb-0" for="<?= $chkId ?>">N/A</label>
                                                 </div>
+                                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size:0.68rem;" onclick="appendEditDrDate('<?= $inpId ?>', '<?= $chkId ?>')">+ Date</button>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
@@ -344,6 +333,21 @@ function toggleEditDrNa(inputId, checked) {
         inp.value = '';
         if (inp._flatpickr) inp._flatpickr.close();
     }
+}
+
+function appendEditDrDate(textareaId, chkId) {
+    const ta = document.getElementById(textareaId);
+    const chk = document.getElementById(chkId);
+    if (!ta) return;
+    if (chk && chk.checked) {
+        chk.checked = false;
+        ta.disabled = false;
+        ta.value = '';
+    }
+    const today = typeof mqTodayDMY === 'function' ? mqTodayDMY() : '';
+    const curr = ta.value.trim();
+    ta.value = curr ? (curr + '\n' + today) : today;
+    ta.focus();
 }
 
 function toggleEditTglSelesai(val) {

@@ -597,6 +597,46 @@ class MedquestController extends Controller
                 return redirect(base_url("?page=agreements&dept={$retDept}&doc_type={$retType}&status={$retStat}&proses={$retProses}&sort={$retSort}&q={$retQ}&p={$retP}"));
             }
 
+            if ($action === 'update_drafting_dates') {
+                $agrId = (int) $request->input('agreement_id', 0);
+                $agrQuery = Agreement::where('id', $agrId);
+                $this->applyAgreementAccessScope($agrQuery);
+                $agr = $agrQuery->first();
+
+                if ($agr && strtoupper((string) $agr->doc_type) === 'DRAFTING_REVIEW') {
+                    $extracted = $this->extractDraftingReviewPayload($request);
+                    if ($extracted['invalid']) {
+                        set_flash('error', 'Invalid date format in Review / Approval / Archive dates. Please use dd/mm/yyyy (one per line).');
+                    } else {
+                        $updateDates = $extracted['data'];
+                        unset($updateDates['form_of_agreement']);
+                        $agr->update($updateDates);
+                        $this->logAgreementHistory(
+                            $agrId,
+                            $uId,
+                            $uCode,
+                            date('Y-m-d'),
+                            'Review / Approval / Archive dates updated by ' . $uCode . '.',
+                            'UPDATE_DATES'
+                        );
+                        set_flash('success', '<i class="fas fa-calendar-check me-1"></i> Review / Approval / Archive dates updated successfully.');
+                    }
+                } else {
+                    set_flash('error', 'Drafting Log document not found.');
+                }
+
+                $retDept   = urlencode((string) $request->input('return_dept', 'ALL'));
+                $retComp   = urlencode((string) $request->input('return_company', 'ALL'));
+                $retType   = urlencode((string) $request->input('return_doc_type', 'DRAFTING_REVIEW'));
+                $retStat   = urlencode((string) $request->input('return_status', 'ALL'));
+                $retProses = urlencode((string) $request->input('return_proses', 'ALL'));
+                $retSort   = urlencode((string) $request->input('return_sort', 'default'));
+                $retQ      = urlencode((string) $request->input('return_q', ''));
+                $retP      = urlencode((string) $request->input('return_p', '1'));
+
+                return redirect(base_url("?page=agreements&dept={$retDept}&company={$retComp}&doc_type={$retType}&status={$retStat}&proses={$retProses}&sort={$retSort}&q={$retQ}&p={$retP}"));
+            }
+
             if ($action === 'fill_document_number') {
                 if (!is_superadmin()) {
                     set_flash('error', 'Access denied. Only Superadmin or Admin can fill the Document Number.');
@@ -845,13 +885,25 @@ class MedquestController extends Controller
                 $data[$field] = 'N/A';
                 continue;
             }
-            $parsed = parse_date_medquest($rawVal);
-            if ($parsed === null) {
-                $invalid = true;
-                $data[$field] = null;
-            } else {
-                $data[$field] = $parsed;
+            $lines = preg_split('/\r\n|\r|\n/', $rawVal) ?: [];
+            $parsedLines = [];
+            foreach ($lines as $line) {
+                $t = trim($line);
+                if ($t === '') {
+                    continue;
+                }
+                if (strtoupper($t) === 'N/A') {
+                    $parsedLines[] = 'N/A';
+                    continue;
+                }
+                $parsed = parse_date_medquest($t);
+                if ($parsed === null) {
+                    $invalid = true;
+                } else {
+                    $parsedLines[] = $parsed;
+                }
             }
+            $data[$field] = !empty($parsedLines) ? implode("\n", $parsedLines) : null;
         }
 
         return [
@@ -1375,6 +1427,46 @@ class MedquestController extends Controller
                         set_flash('error', 'File format must be PDF, JPG, PNG, Word, or Excel.');
                     }
                 }
+            }
+
+            if ($action === 'update_drafting_dates') {
+                $agrId = (int) $request->input('agreement_id', 0);
+                $agrQuery = Agreement::where('id', $agrId);
+                $this->applyAgreementAccessScope($agrQuery);
+                $agr = $agrQuery->first();
+
+                if ($agr && strtoupper((string) $agr->doc_type) === 'DRAFTING_REVIEW') {
+                    $extracted = $this->extractDraftingReviewPayload($request);
+                    if ($extracted['invalid']) {
+                        set_flash('error', 'Invalid date format in Review / Approval / Archive dates. Please use dd/mm/yyyy (one per line).');
+                    } else {
+                        $updateDates = $extracted['data'];
+                        unset($updateDates['form_of_agreement']);
+                        $agr->update($updateDates);
+                        $this->logAgreementHistory(
+                            $agrId,
+                            $uId,
+                            $uCode,
+                            date('Y-m-d'),
+                            'Review / Approval / Archive dates updated by ' . $uCode . '.',
+                            'UPDATE_DATES'
+                        );
+                        set_flash('success', '<i class="fas fa-calendar-check me-1"></i> Review / Approval / Archive dates updated successfully.');
+                    }
+                } else {
+                    set_flash('error', 'Drafting Log document not found.');
+                }
+
+                $retDept   = urlencode((string) $request->input('return_dept', 'ALL'));
+                $retComp   = urlencode((string) $request->input('return_company', 'ALL'));
+                $retType   = urlencode((string) $request->input('return_doc_type', 'DRAFTING_REVIEW'));
+                $retStat   = urlencode((string) $request->input('return_status', 'ALL'));
+                $retProses = urlencode((string) $request->input('return_proses', 'ALL'));
+                $retSort   = urlencode((string) $request->input('return_sort', 'default'));
+                $retQ      = urlencode((string) $request->input('return_q', ''));
+                $retP      = urlencode((string) $request->input('return_p', '1'));
+
+                return redirect(base_url("?page=agreements&dept={$retDept}&company={$retComp}&doc_type={$retType}&status={$retStat}&proses={$retProses}&sort={$retSort}&q={$retQ}&p={$retP}"));
             }
 
             if ($action === 'fill_document_number') {
@@ -2090,6 +2182,9 @@ class MedquestController extends Controller
 
         $searchQuery  = trim((string) $request->query('q', ''));
         $selectedSort = trim((string) $request->query('sort', 'default'));
+        if ($selectedSort === '') {
+            $selectedSort = 'default';
+        }
 
         $query = DB::table('agreements as a')
             ->leftJoin('users as u', 'a.created_by_user_id', '=', 'u.id')

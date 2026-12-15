@@ -151,18 +151,6 @@
                                     <td class="fw-bold text-dark"><?= htmlspecialchars($agr['principal_name'] ?: $agr['customer']) ?></td>
                                 </tr>
                             <?php elseif ($docType === 'DRAFTING_REVIEW'): ?>
-                                <?php if (!empty($parentAgreement)): ?>
-                                <tr>
-                                    <th class="bg-light text-primary">Dokumen Induk / Referensi</th>
-                                    <td>
-                                        <a href="<?= base_url('?page=detail&id=' . (int) $parentAgreement['id']) ?>" class="fw-bold text-decoration-none">
-                                            <i class="fas fa-level-up-alt fa-rotate-90 me-1"></i>
-                                            <?= htmlspecialchars((string) ($parentAgreement['document_number'] ?: ('#' . $parentAgreement['id']))) ?>
-                                        </a>
-                                        <span class="text-muted small ms-1">&mdash; <?= htmlspecialchars((string) ($parentAgreement['customer'] ?? '')) ?> (<?= htmlspecialchars((string) ($parentAgreement['product_description'] ?? '')) ?>)</span>
-                                    </td>
-                                </tr>
-                                <?php endif; ?>
                                 <tr>
                                     <th class="bg-light text-secondary">Requested &mdash; Date</th>
                                     <td class="fw-semibold"><?= htmlspecialchars(format_optional_date_medquest($agr['requested_date'] ?? null)) ?></td>
