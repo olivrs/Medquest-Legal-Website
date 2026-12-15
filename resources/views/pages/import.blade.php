@@ -36,6 +36,11 @@
                         <i class="fas fa-certificate text-purple me-2" style="color:#6b21a8;"></i>Principal Document Format
                     </a>
                 </li>
+                <li>
+                    <a class="dropdown-item small py-1" href="<?= base_url('?page=import&download_template=DRAFTING_REVIEW') ?>">
+                        <i class="fas fa-file-signature text-warning me-2"></i>Drafting / Review Log Format
+                    </a>
+                </li>
             </ul>
         </div>
     </div>
@@ -69,6 +74,7 @@
                 <option value="COOPERATION" <?= (($preview['options']['doc_type_mode'] ?? '') === 'COOPERATION') ? 'selected' : '' ?>>Force: COOPERATION AGREEMENT</option>
                 <option value="COMPANY" <?= (($preview['options']['doc_type_mode'] ?? '') === 'COMPANY') ? 'selected' : '' ?>>Force: ORIGINAL COMPANY DOC</option>
                 <option value="PRINCIPAL" <?= (($preview['options']['doc_type_mode'] ?? '') === 'PRINCIPAL') ? 'selected' : '' ?>>Force: PRINCIPAL DOCUMENT</option>
+                <option value="DRAFTING_REVIEW" <?= (($preview['options']['doc_type_mode'] ?? '') === 'DRAFTING_REVIEW') ? 'selected' : '' ?>>Force: DRAFTING / REVIEW LOG</option>
             </select>
         </div>
 
@@ -90,6 +96,7 @@
                 <option value="PENGAJUAN" <?= (($preview['options']['status_mode'] ?? '') === 'PENGAJUAN') ? 'selected' : '' ?>>Force: Submission</option>
                 <option value="BERJALAN" <?= (($preview['options']['status_mode'] ?? '') === 'BERJALAN') ? 'selected' : '' ?>>Force: On Process (In Progress)</option>
                 <option value="SELESAI" <?= (($preview['options']['status_mode'] ?? '') === 'SELESAI') ? 'selected' : '' ?>>Force: Completed</option>
+                <option value="CANCELED" <?= (($preview['options']['status_mode'] ?? '') === 'CANCELED') ? 'selected' : '' ?>>Force: Canceled</option>
             </select>
         </div>
 
@@ -175,6 +182,7 @@
                         <th style="width:65px;">Row</th>
                         <th style="width:140px;">Type</th>
                         <th style="width:105px;">Dept</th>
+                        <th style="width:175px;">Company</th>
                         <th>Title / Customer &amp; Detail</th>
                         <th style="width:190px;">Effective &amp; Expiry</th>
                         <th style="width:170px;">Auto Process Status</th>
@@ -182,14 +190,16 @@
                 </thead>
                 <tbody>
                     <?php foreach ($pRows as $idx => $r):
-                        $mainTitle = ($r['doc_type'] === 'COOPERATION')
+                        $mainTitle = in_array($r['doc_type'], ['COOPERATION', 'DRAFTING_REVIEW'], true)
                             ? ($r['customer'] ?: '-')
                             : ($r['document_title'] ?: $r['product_description'] ?: '-');
-                        $subDetail = ($r['doc_type'] === 'COOPERATION')
-                            ? (($r['product_description'] ?: '-') . ($r['serial_number'] !== 'N/A' ? ' | S/N: ' . $r['serial_number'] : ''))
-                            : (($r['doc_type'] === 'PRINCIPAL')
-                                ? ('Principal: ' . ($r['principal_name'] ?: '-') . ' | Issued By: ' . ($r['issued_by'] ?: '-'))
-                                : ('Issued By: ' . ($r['issued_by'] ?: '-')));
+                        $subDetail = ($r['doc_type'] === 'DRAFTING_REVIEW')
+                            ? (($r['product_description'] ?: '-') . (!empty($r['form_of_agreement']) ? ' | Form: ' . $r['form_of_agreement'] : ''))
+                            : (($r['doc_type'] === 'COOPERATION')
+                                ? (($r['product_description'] ?: '-') . ($r['serial_number'] !== 'N/A' ? ' | S/N: ' . $r['serial_number'] : ''))
+                                : (($r['doc_type'] === 'PRINCIPAL')
+                                    ? ('Principal: ' . ($r['principal_name'] ?: '-') . ' | Issued By: ' . ($r['issued_by'] ?: '-'))
+                                    : ('Issued By: ' . ($r['issued_by'] ?: '-'))));
                         $tierLabel = match ($r['deadline_tier'] ?? 'FAR_ACTIVE') {
                             'EXPIRED'       => 'Expired',
                             'NEAR_DEADLINE' => 'Near Deadline (<=90d)',
@@ -212,6 +222,7 @@
                                     <option value="COOPERATION" <?= $r['doc_type'] === 'COOPERATION' ? 'selected' : '' ?>>COOPERATION</option>
                                     <option value="COMPANY" <?= $r['doc_type'] === 'COMPANY' ? 'selected' : '' ?>>COMPANY</option>
                                     <option value="PRINCIPAL" <?= $r['doc_type'] === 'PRINCIPAL' ? 'selected' : '' ?>>PRINCIPAL</option>
+                                    <option value="DRAFTING_REVIEW" <?= $r['doc_type'] === 'DRAFTING_REVIEW' ? 'selected' : '' ?>>DRAFTING LOG</option>
                                 </select>
                             </td>
                             <td>
@@ -233,6 +244,22 @@
                                             <?= htmlspecialchars(strtoupper($r['department'])) ?>
                                         </option>
                                     <?php endif; ?>
+                                </select>
+                            </td>
+                            <td>
+                                <?php
+                                $rowComp = trim((string) ($r['company_name'] ?? 'Medquest Jaya Global'));
+                                $compOpts = get_medquest_companies();
+                                if ($rowComp !== '' && !in_array($rowComp, $compOpts, true)) {
+                                    $compOpts[] = $rowComp;
+                                }
+                                ?>
+                                <select name="row_company[<?= (int) $idx ?>]" class="form-select form-select-sm rounded-0 fw-semibold" style="font-size:0.72rem;">
+                                    <?php foreach ($compOpts as $compOpt): ?>
+                                        <option value="<?= htmlspecialchars($compOpt) ?>" <?= $rowComp === $compOpt ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($compOpt) ?>
+                                        </option>
+                                    <?php endforeach; ?>
                                 </select>
                             </td>
                             <td>
@@ -272,6 +299,7 @@
                                     <option value="PENGAJUAN" <?= $r['status_proses'] === 'PENGAJUAN' ? 'selected' : '' ?>>Submission</option>
                                     <option value="BERJALAN" <?= $r['status_proses'] === 'BERJALAN' ? 'selected' : '' ?>>In Progress (On Process)</option>
                                     <option value="SELESAI" <?= $r['status_proses'] === 'SELESAI' ? 'selected' : '' ?>>Completed</option>
+                                    <option value="CANCELED" <?= $r['status_proses'] === 'CANCELED' ? 'selected' : '' ?>>Canceled</option>
                                 </select>
                                 <div class="text-muted mt-1" style="font-size:0.68rem;">
                                     <?= htmlspecialchars($r['status_reason'] ?? '') ?>

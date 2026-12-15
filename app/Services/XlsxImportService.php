@@ -42,14 +42,14 @@ class XlsxImportService
         }
 
         $docTypeMode = strtoupper(trim($docTypeMode));
-        if (!in_array($docTypeMode, ['AUTO', 'COOPERATION', 'COMPANY', 'PRINCIPAL'], true)) {
+        if (!in_array($docTypeMode, ['AUTO', 'COOPERATION', 'COMPANY', 'PRINCIPAL', 'DRAFTING_REVIEW'], true)) {
             $docTypeMode = 'AUTO';
         }
 
         $defaultDept = strtoupper(preg_replace('/[^A-Za-z0-9_-]/', '', trim($defaultDept))) ?: 'LAC';
 
         $statusMode = strtoupper(trim($statusMode));
-        if (!in_array($statusMode, ['AUTO', 'PENGAJUAN', 'BERJALAN', 'SELESAI'], true)) {
+        if (!in_array($statusMode, ['AUTO', 'PENGAJUAN', 'BERJALAN', 'SELESAI', 'CANCELED'], true)) {
             $statusMode = 'AUTO';
         }
 
@@ -135,7 +135,7 @@ class XlsxImportService
     public static function generateTemplateXlsx(string $templateType, string $userCode = 'SYS', ?string $logoPath = null): string
     {
         $type = strtoupper(trim($templateType));
-        if (!in_array($type, ['ALL', 'COOPERATION', 'COMPANY', 'PRINCIPAL'], true)) {
+        if (!in_array($type, ['ALL', 'COOPERATION', 'COMPANY', 'PRINCIPAL', 'DRAFTING_REVIEW'], true)) {
             $type = 'ALL';
         }
 
@@ -316,6 +316,89 @@ class XlsxImportService
                 'Principal Doc Template',
                 'LOG OF PRINCIPAL DOCUMENT',
                 'Template Import Principal Document',
+                $columns,
+                $rows,
+                $formMeta,
+                $logoPath
+            );
+        }
+
+        if ($type === 'DRAFTING_REVIEW') {
+            $columns = [
+                ['label' => 'Document Type', 'width' => 16],
+                ['label' => 'Requested Date', 'width' => 14],
+                ['label' => 'By Dept', 'width' => 10],
+                ['label' => 'Company', 'width' => 22],
+                ['label' => 'Customer', 'width' => 24],
+                ['label' => 'Product', 'width' => 26],
+                ['label' => 'Form of Agreement', 'width' => 16],
+                ['label' => 'Document Number', 'width' => 24],
+                ['label' => 'Sent to Applicant (1)', 'width' => 16],
+                ['label' => 'Receiving Customer Review (1)', 'width' => 16],
+                ['label' => 'Sent to Applicant (2)', 'width' => 16],
+                ['label' => 'Receiving Customer Review (2)', 'width' => 16],
+                ['label' => 'First Draft Approved', 'width' => 16],
+                ['label' => 'Signed by MJG', 'width' => 16],
+                ['label' => 'Sent to Applicant Final', 'width' => 16],
+                ['label' => 'Original Document', 'width' => 16],
+                ['label' => 'Expiry Date', 'width' => 14],
+                ['label' => 'Status', 'width' => 14],
+                ['label' => 'Note', 'width' => 24],
+            ];
+            $rows = [
+                [
+                    'row_state' => 'active',
+                    'cells' => [
+                        ['text' => 'DRAFTING_REVIEW', 'center' => true, 'bold' => true],
+                        ['text' => $effPast, 'center' => true],
+                        ['text' => 'GA', 'center' => true, 'bold' => true],
+                        ['text' => 'Medquest Jaya Global'],
+                        ['text' => 'MMG'],
+                        ['text' => 'Perjanjian Sewa Gudang'],
+                        ['text' => 'PKS', 'center' => true],
+                        ['text' => '001.1/KKO.RN/GA/MJG/I/2026', 'bold' => true],
+                        ['text' => $effPast, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => '', 'center' => true],
+                        ['text' => '', 'center' => true],
+                        ['text' => '', 'center' => true],
+                        ['text' => '', 'center' => true],
+                        ['text' => '', 'center' => true],
+                        ['text' => '', 'center' => true],
+                        ['text' => $todayPlus300, 'center' => true],
+                        ['text' => 'BERJALAN', 'center' => true],
+                        ['text' => 'Contoh status On Process'],
+                    ],
+                ],
+                [
+                    'row_state' => 'completed',
+                    'cells' => [
+                        ['text' => 'DRAFTING_REVIEW', 'center' => true, 'bold' => true],
+                        ['text' => $effPast, 'center' => true],
+                        ['text' => 'LAC', 'center' => true, 'bold' => true],
+                        ['text' => 'Medquest Mitra Global'],
+                        ['text' => 'RSUD Tugu Koja'],
+                        ['text' => 'Addendum Kerjasama Distribusi'],
+                        ['text' => 'Addendum', 'center' => true],
+                        ['text' => '001.2/KKO.DM/LAC/MMG/I/2026', 'bold' => true],
+                        ['text' => $effPast, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayMinus15, 'center' => true],
+                        ['text' => $todayPlus300, 'center' => true],
+                        ['text' => 'SELESAI', 'center' => true],
+                        ['text' => 'Contoh status Completed'],
+                    ],
+                ],
+            ];
+            return XlsxExportService::generate(
+                'Drafting Log Template',
+                'LOG OF REQUESTED DRAFTING OR REVIEW',
+                'Template Import Drafting / Review Log',
                 $columns,
                 $rows,
                 $formMeta,
@@ -901,8 +984,41 @@ class XlsxImportService
         if (in_array($n, ['document type', 'doc type', 'tipe dokumen', 'jenis dokumen', 'type', 'tipe'], true)) {
             return 'doc_type';
         }
-        if (in_array($n, ['dept', 'department', 'department division', 'division', 'divisi', 'departemen'], true)) {
+        if (in_array($n, ['dept', 'department', 'department division', 'division', 'divisi', 'departemen', 'by dept', 'requested by dept'], true)) {
             return 'department';
+        }
+        if (in_array($n, ['company', 'company name', 'perusahaan', 'nama perusahaan'], true)) {
+            return 'company_name';
+        }
+        if (in_array($n, ['requested date', 'request date', 'req date', 'tgl request', 'tanggal request'], true)) {
+            return 'requested_date';
+        }
+        if (in_array($n, ['form of agreement', 'form agreement', 'form'], true)) {
+            return 'form_of_agreement';
+        }
+        if (in_array($n, ['sent to applicant 1', 'sent applicant 1'], true)) {
+            return 'sent_to_applicant_1';
+        }
+        if (in_array($n, ['receiving customer review 1', 'customer review 1', 'recv review 1'], true)) {
+            return 'receiving_customer_review_1';
+        }
+        if (in_array($n, ['sent to applicant 2', 'sent applicant 2'], true)) {
+            return 'sent_to_applicant_2';
+        }
+        if (in_array($n, ['receiving customer review 2', 'customer review 2', 'recv review 2'], true)) {
+            return 'receiving_customer_review_2';
+        }
+        if (in_array($n, ['first draft approved', 'first draft approved date', '1st draft approved'], true)) {
+            return 'first_draft_approved_date';
+        }
+        if (in_array($n, ['signed by mjg', 'signed by mjg date'], true)) {
+            return 'signed_by_mjg_date';
+        }
+        if (in_array($n, ['sent to applicant final', 'sent to applicant final date', 'sent to applicant'], true)) {
+            return 'sent_to_applicant_final_date';
+        }
+        if (in_array($n, ['original document', 'original document date', 'original doc', 'arsip'], true)) {
+            return 'original_document_date';
         }
         if (in_array($n, ['document number', 'document no', 'doc no', 'doc number', 'no dokumen', 'nomor dokumen', 'no surat', 'no perjanjian', 'no kontrak'], true)) {
             return 'document_number';
@@ -975,7 +1091,8 @@ class XlsxImportService
                 || isset($matchedKeys['document_title'])
                 || isset($matchedKeys['customer'])
                 || isset($matchedKeys['title_or_customer'])
-                || isset($matchedKeys['expiry_date']);
+                || isset($matchedKeys['expiry_date'])
+                || isset($matchedKeys['requested_date']);
 
             if ($hasCoreCol && $score >= 3 && $score > $bestScore) {
                 $bestScore = $score;
@@ -1073,6 +1190,17 @@ class XlsxImportService
         $rawCompletedDate = $get('tanggal_selesai');
         $rawNote = $get('note');
         $rawCreatedBy = $get('created_by_log');
+        $rawCompany = $get('company_name');
+        $rawReqDate = $get('requested_date');
+        $rawForm = $get('form_of_agreement');
+        $rawSent1 = $get('sent_to_applicant_1');
+        $rawRecv1 = $get('receiving_customer_review_1');
+        $rawSent2 = $get('sent_to_applicant_2');
+        $rawRecv2 = $get('receiving_customer_review_2');
+        $rawFirstApp = $get('first_draft_approved_date');
+        $rawSignedMjg = $get('signed_by_mjg_date');
+        $rawSentFinal = $get('sent_to_applicant_final_date');
+        $rawOrigDoc = $get('original_document_date');
 
         $detailParsed = self::parseDetailCombo($rawDetailCombo);
         if ($rawIssuedBy === '' && $detailParsed['issued_by'] !== '') {
@@ -1184,36 +1312,54 @@ class XlsxImportService
         $deadlineTier = self::resolveDeadlineTier($expInfo, $expiryDateNa);
         $cleanShortLabel = preg_replace('/\s*\(Fase\s+H-\d+\)/i', '', (string) ($expInfo['short_label'] ?? 'Active'));
 
-        $rowClass = ($statusProses === 'SELESAI') ? 'row-completed' : ($expInfo['row_class'] ?? 'row-active');
+        $rowClass = match ($statusProses) {
+            'SELESAI'  => 'row-completed',
+            'CANCELED' => 'row-canceled',
+            default    => ($expInfo['row_class'] ?? 'row-active'),
+        };
+
+        $reqParsed = self::parseFlexibleDate($rawReqDate, isset($dateCols[$colMap['requested_date'] ?? -1]) || is_numeric($rawReqDate));
+        $requestedDateYmd = $reqParsed['ymd'] ?? null;
 
         return [
-            'source_sheet'        => $sheetName,
-            'source_row'          => $excelRowNum,
-            'doc_type'            => $docType,
-            'department'          => $department,
-            'no_urut_dokumen'     => $noUrut,
-            'document_number'     => $docNumber,
-            'document_title'      => $finalDocTitle,
-            'issued_by'           => $finalIssuedBy,
-            'principal_name'      => $finalPrincipal,
-            'customer'            => $finalCustomer,
-            'product_description' => $finalProductDesc,
-            'serial_number'       => $serialNumber,
-            'effective_date'      => $effectiveDate,
-            'effective_date_na'   => $effectiveDateNa,
-            'expiry_date'         => $expiryDate,
-            'expiry_date_na'      => $expiryDateNa,
-            'status_proses'       => $statusProses,
-            'tanggal_selesai'     => $tanggalSelesai,
-            'status_reason'       => $statusReason,
-            'note'                => $note,
-            'created_by_code'     => $createdByCode,
-            'created_by_log'      => $createdByLog,
-            'deadline_tier'       => $deadlineTier,
-            'expiry_badge_class'  => $expInfo['badge_class'] ?? 'badge-active',
-            'expiry_short_label'  => trim((string) $cleanShortLabel),
-            'row_class'           => $rowClass,
-            'date_warnings'       => array_values(array_filter([
+            'source_sheet'                => $sheetName,
+            'source_row'                  => $excelRowNum,
+            'doc_type'                    => $docType,
+            'department'                  => $department,
+            'company_name'                => $rawCompany !== '' ? $rawCompany : 'Medquest Jaya Global',
+            'no_urut_dokumen'             => $noUrut,
+            'document_number'             => ($docType === 'DRAFTING_REVIEW' && $rawDocNo === '') ? '' : $docNumber,
+            'document_title'              => $finalDocTitle,
+            'issued_by'                   => $finalIssuedBy,
+            'principal_name'              => $finalPrincipal,
+            'customer'                    => $finalCustomer,
+            'product_description'         => $finalProductDesc,
+            'form_of_agreement'           => $rawForm !== '' ? $rawForm : null,
+            'requested_date'              => $requestedDateYmd,
+            'sent_to_applicant_1'         => $rawSent1 !== '' ? $rawSent1 : null,
+            'receiving_customer_review_1' => $rawRecv1 !== '' ? $rawRecv1 : null,
+            'sent_to_applicant_2'         => $rawSent2 !== '' ? $rawSent2 : null,
+            'receiving_customer_review_2' => $rawRecv2 !== '' ? $rawRecv2 : null,
+            'first_draft_approved_date'   => $rawFirstApp !== '' ? $rawFirstApp : null,
+            'signed_by_mjg_date'          => $rawSignedMjg !== '' ? $rawSignedMjg : null,
+            'sent_to_applicant_final_date'=> $rawSentFinal !== '' ? $rawSentFinal : null,
+            'original_document_date'      => $rawOrigDoc !== '' ? $rawOrigDoc : null,
+            'serial_number'               => $serialNumber,
+            'effective_date'              => $effectiveDate,
+            'effective_date_na'           => $effectiveDateNa,
+            'expiry_date'                 => $expiryDate,
+            'expiry_date_na'              => $expiryDateNa,
+            'status_proses'               => $statusProses,
+            'tanggal_selesai'             => $tanggalSelesai,
+            'status_reason'               => $statusReason,
+            'note'                        => $note,
+            'created_by_code'             => $createdByCode,
+            'created_by_log'              => $createdByLog,
+            'deadline_tier'               => $deadlineTier,
+            'expiry_badge_class'          => $expInfo['badge_class'] ?? 'badge-active',
+            'expiry_short_label'          => trim((string) $cleanShortLabel),
+            'row_class'                   => $rowClass,
+            'date_warnings'               => array_values(array_filter([
                 isset($effParsed['invalid_raw']) ? 'Effective Date unrecognized: ' . $effParsed['invalid_raw'] : '',
                 isset($expParsed['invalid_raw']) ? 'Expiry Date unrecognized: ' . $expParsed['invalid_raw'] : '',
             ])),
@@ -1272,6 +1418,9 @@ class XlsxImportService
 
         $tUpper = strtoupper(trim($rawDocType));
         if ($tUpper !== '') {
+            if (str_contains($tUpper, 'DRAFT') || str_contains($tUpper, 'REVIEW LOG')) {
+                return 'DRAFTING_REVIEW';
+            }
             if (str_contains($tUpper, 'PRIN')) {
                 return 'PRINCIPAL';
             }
@@ -1281,6 +1430,10 @@ class XlsxImportService
             if (str_contains($tUpper, 'COOP') || str_contains($tUpper, 'KERJA') || str_contains($tUpper, 'PKS') || str_contains($tUpper, 'KSO')) {
                 return 'COOPERATION';
             }
+        }
+
+        if (isset($colMap['requested_date']) || isset($colMap['form_of_agreement']) || isset($colMap['sent_to_applicant_1'])) {
+            return 'DRAFTING_REVIEW';
         }
 
         if ($detailTypeHint !== '') {
@@ -1331,6 +1484,9 @@ class XlsxImportService
                 $completedDate = $secondDate['ymd'] ?? null;
             }
             $sUpper = strtoupper($rawStatus);
+            if (preg_match('/CANCEL|CANCELED|CANCELLED|BATAL/', $sUpper)) {
+                return ['CANCELED', null, 'Status column (' . trim($lines[0] ?? $rawStatus) . ')'];
+            }
             if (preg_match('/SELESAI|COMPLETE|COMPLETED|\bACC\b|\bDONE\b|FINAL|SIGNED|APPROVED/', $sUpper)) {
                 return ['SELESAI', $completedDate ?: date('Y-m-d'), 'Status column (' . trim($lines[0] ?? $rawStatus) . ')'];
             }
@@ -1405,9 +1561,11 @@ class XlsxImportService
             'submission'     => 0,
             'in_progress'    => 0,
             'completed'      => 0,
+            'canceled'       => 0,
             'cooperation'    => 0,
             'company'        => 0,
             'principal'      => 0,
+            'drafting_review'=> 0,
         ];
 
         foreach ($parsedRows as $row) {
@@ -1420,12 +1578,14 @@ class XlsxImportService
             match ($row['status_proses']) {
                 'SELESAI'  => $summary['completed']++,
                 'BERJALAN' => $summary['in_progress']++,
+                'CANCELED' => $summary['canceled']++,
                 default    => $summary['submission']++,
             };
             match ($row['doc_type']) {
-                'COMPANY'   => $summary['company']++,
-                'PRINCIPAL' => $summary['principal']++,
-                default     => $summary['cooperation']++,
+                'COMPANY'         => $summary['company']++,
+                'PRINCIPAL'       => $summary['principal']++,
+                'DRAFTING_REVIEW' => $summary['drafting_review']++,
+                default           => $summary['cooperation']++,
             };
         }
 

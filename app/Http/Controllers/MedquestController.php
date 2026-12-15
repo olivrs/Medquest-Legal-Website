@@ -2832,7 +2832,7 @@ class MedquestController extends Controller
 
         if ($request->isMethod('get') && $request->filled('download_template')) {
             $tplType = strtoupper(trim((string) $request->query('download_template', 'ALL')));
-            if (!in_array($tplType, ['ALL', 'COOPERATION', 'COMPANY', 'PRINCIPAL'], true)) {
+            if (!in_array($tplType, ['ALL', 'COOPERATION', 'COMPANY', 'PRINCIPAL', 'DRAFTING_REVIEW'], true)) {
                 $tplType = 'ALL';
             }
             $logoPath = public_path('assets/img/logo_medquest.png');
@@ -2956,6 +2956,7 @@ class MedquestController extends Controller
 
                 $overrideTypes = (array) $request->input('row_doc_type', []);
                 $overrideDepts = (array) $request->input('row_department', []);
+                $overrideCompanies = (array) $request->input('row_company', []);
                 $overrideStatuses = (array) $request->input('row_status', []);
                 $dupMode = strtolower(trim((string) $request->input('duplicate_mode', 'skip')));
                 if (!in_array($dupMode, ['skip', 'update', 'insert'], true)) {
@@ -2963,9 +2964,10 @@ class MedquestController extends Controller
                 }
 
                 $nextOrderByType = [
-                    'COOPERATION' => (int) (Agreement::where('doc_type', 'COOPERATION')->orWhereNull('doc_type')->max('no_urut_dokumen') ?? 730),
-                    'COMPANY'     => (int) (Agreement::where('doc_type', 'COMPANY')->max('no_urut_dokumen') ?? 184),
-                    'PRINCIPAL'   => (int) (Agreement::where('doc_type', 'PRINCIPAL')->max('no_urut_dokumen') ?? 0),
+                    'COOPERATION'     => (int) (Agreement::where('doc_type', 'COOPERATION')->orWhereNull('doc_type')->max('no_urut_dokumen') ?? 730),
+                    'COMPANY'         => (int) (Agreement::where('doc_type', 'COMPANY')->max('no_urut_dokumen') ?? 184),
+                    'PRINCIPAL'       => (int) (Agreement::where('doc_type', 'PRINCIPAL')->max('no_urut_dokumen') ?? 0),
+                    'DRAFTING_REVIEW' => (int) (Agreement::where('doc_type', 'DRAFTING_REVIEW')->max('no_urut_dokumen') ?? 0),
                 ];
 
                 $importedCount = 0;
@@ -2978,6 +2980,7 @@ class MedquestController extends Controller
                     $selectedIndices,
                     $overrideTypes,
                     $overrideDepts,
+                    $overrideCompanies,
                     $overrideStatuses,
                     $dupMode,
                     &$nextOrderByType,
@@ -2997,7 +3000,7 @@ class MedquestController extends Controller
                         $row = $preview['rows'][$idx];
 
                         $docType = strtoupper(trim((string) ($overrideTypes[$idx] ?? $row['doc_type'] ?? 'COOPERATION')));
-                        if (!in_array($docType, ['COOPERATION', 'COMPANY', 'PRINCIPAL'], true)) {
+                        if (!in_array($docType, ['COOPERATION', 'COMPANY', 'PRINCIPAL', 'DRAFTING_REVIEW'], true)) {
                             $docType = 'COOPERATION';
                         }
 
@@ -3012,8 +3015,13 @@ class MedquestController extends Controller
                             );
                         }
 
+                        $companyName = trim((string) ($overrideCompanies[$idx] ?? $row['company_name'] ?? 'Medquest Jaya Global'));
+                        if ($companyName === '') {
+                            $companyName = 'Medquest Jaya Global';
+                        }
+
                         $statusProses = strtoupper(trim((string) ($overrideStatuses[$idx] ?? $row['status_proses'] ?? 'PENGAJUAN')));
-                        if (!in_array($statusProses, ['PENGAJUAN', 'BERJALAN', 'SELESAI'], true)) {
+                        if (!in_array($statusProses, ['PENGAJUAN', 'BERJALAN', 'SELESAI', 'CANCELED'], true)) {
                             $statusProses = 'PENGAJUAN';
                         }
                         $tanggalSelesai = ($statusProses === 'SELESAI')
@@ -3065,19 +3073,30 @@ class MedquestController extends Controller
                                 continue;
                             }
                             $dupUpdate = [
-                                'status_proses'       => $statusProses,
-                                'tanggal_selesai'     => $tanggalSelesai,
-                                'document_title'      => $docTitle,
-                                'issued_by'           => $issuedBy,
-                                'principal_name'      => $principalName,
-                                'customer'            => $customer,
-                                'product_description' => $productDesc,
-                                'serial_number'       => $row['serial_number'] ?: 'N/A',
-                                'effective_date'      => $row['effective_date'],
-                                'effective_date_na'   => (int) ($row['effective_date_na'] ?? 0),
-                                'expiry_date'         => $row['expiry_date'],
-                                'expiry_date_na'      => (int) ($row['expiry_date_na'] ?? 0),
-                                'note'                => $row['note'] ?: 'N/A',
+                                'status_proses'                => $statusProses,
+                                'tanggal_selesai'              => $tanggalSelesai,
+                                'company_name'                 => $companyName,
+                                'document_title'               => $docTitle,
+                                'issued_by'                    => $issuedBy,
+                                'principal_name'               => $principalName,
+                                'customer'                     => $customer,
+                                'product_description'          => $productDesc,
+                                'form_of_agreement'            => $row['form_of_agreement'] ?? null,
+                                'requested_date'               => $row['requested_date'] ?? null,
+                                'sent_to_applicant_1'          => $row['sent_to_applicant_1'] ?? null,
+                                'receiving_customer_review_1'  => $row['receiving_customer_review_1'] ?? null,
+                                'sent_to_applicant_2'          => $row['sent_to_applicant_2'] ?? null,
+                                'receiving_customer_review_2'  => $row['receiving_customer_review_2'] ?? null,
+                                'first_draft_approved_date'    => $row['first_draft_approved_date'] ?? null,
+                                'signed_by_mjg_date'           => $row['signed_by_mjg_date'] ?? null,
+                                'sent_to_applicant_final_date' => $row['sent_to_applicant_final_date'] ?? null,
+                                'original_document_date'       => $row['original_document_date'] ?? null,
+                                'serial_number'                => $row['serial_number'] ?: 'N/A',
+                                'effective_date'               => $row['effective_date'],
+                                'effective_date_na'            => (int) ($row['effective_date_na'] ?? 0),
+                                'expiry_date'                  => $row['expiry_date'],
+                                'expiry_date_na'               => (int) ($row['expiry_date_na'] ?? 0),
+                                'note'                         => $row['note'] ?: 'N/A',
                             ];
                             if ($row['expiry_date'] !== $dupModel->expiry_date) {
                                 $dupUpdate['notif_h90_sent_at'] = null;
@@ -3115,26 +3134,37 @@ class MedquestController extends Controller
                         }
 
                         $createdAgr = Agreement::create([
-                            'doc_type'            => $docType,
-                            'status_proses'       => $statusProses,
-                            'tanggal_selesai'     => $tanggalSelesai,
-                            'no_urut_dokumen'     => $seqNo,
-                            'department'          => $department,
-                            'document_title'      => $docTitle,
-                            'document_number'     => $row['document_number'] ?: 'N/A',
-                            'issued_by'           => $issuedBy,
-                            'principal_name'      => $principalName,
-                            'customer'            => $customer,
-                            'product_description' => $productDesc,
-                            'serial_number'       => $row['serial_number'] ?: 'N/A',
-                            'effective_date'      => $row['effective_date'],
-                            'effective_date_na'   => (int) ($row['effective_date_na'] ?? 0),
-                            'expiry_date'         => $row['expiry_date'],
-                            'expiry_date_na'      => (int) ($row['expiry_date_na'] ?? 0),
-                            'note'                => $row['note'] ?: 'N/A',
-                            'created_by_user_id'  => $uId,
-                            'created_by_code'     => $row['created_by_code'] ?: $uCode,
-                            'created_by_log'      => $row['created_by_log'] ?: format_created_by_stamp($uCode, date('Y-m-d')),
+                            'doc_type'                     => $docType,
+                            'status_proses'                => $statusProses,
+                            'tanggal_selesai'              => $tanggalSelesai,
+                            'no_urut_dokumen'              => $seqNo,
+                            'department'                   => $department,
+                            'company_name'                 => $companyName,
+                            'document_title'               => $docTitle,
+                            'document_number'              => ($docType === 'DRAFTING_REVIEW') ? ($row['document_number'] ?? '') : ($row['document_number'] ?: 'N/A'),
+                            'issued_by'                    => $issuedBy,
+                            'principal_name'               => $principalName,
+                            'customer'                     => $customer,
+                            'product_description'          => $productDesc,
+                            'form_of_agreement'            => $row['form_of_agreement'] ?? null,
+                            'requested_date'               => $row['requested_date'] ?? null,
+                            'sent_to_applicant_1'          => $row['sent_to_applicant_1'] ?? null,
+                            'receiving_customer_review_1'  => $row['receiving_customer_review_1'] ?? null,
+                            'sent_to_applicant_2'          => $row['sent_to_applicant_2'] ?? null,
+                            'receiving_customer_review_2'  => $row['receiving_customer_review_2'] ?? null,
+                            'first_draft_approved_date'    => $row['first_draft_approved_date'] ?? null,
+                            'signed_by_mjg_date'           => $row['signed_by_mjg_date'] ?? null,
+                            'sent_to_applicant_final_date' => $row['sent_to_applicant_final_date'] ?? null,
+                            'original_document_date'       => $row['original_document_date'] ?? null,
+                            'serial_number'                => $row['serial_number'] ?: 'N/A',
+                            'effective_date'               => $row['effective_date'],
+                            'effective_date_na'            => (int) ($row['effective_date_na'] ?? 0),
+                            'expiry_date'                  => $row['expiry_date'],
+                            'expiry_date_na'               => (int) ($row['expiry_date_na'] ?? 0),
+                            'note'                         => $row['note'] ?: 'N/A',
+                            'created_by_user_id'           => $uId,
+                            'created_by_code'              => $row['created_by_code'] ?: $uCode,
+                            'created_by_log'               => $row['created_by_log'] ?: format_created_by_stamp($uCode, date('Y-m-d')),
                         ]);
 
                         $this->logAgreementHistory(

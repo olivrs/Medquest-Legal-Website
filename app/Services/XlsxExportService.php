@@ -298,7 +298,7 @@ class XlsxExportService
             . '<autoFilter ref="A' . $filterRow . ':' . $lastCol . $lastRow . '"/>'
             . $mergesXml
             . '<pageMargins left="0.35" right="0.35" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>'
-            . '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+            . '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>'
             . $drawingTag
             . '</worksheet>';
     }
